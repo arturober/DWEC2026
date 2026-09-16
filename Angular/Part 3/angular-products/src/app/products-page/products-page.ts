@@ -4,6 +4,7 @@ import { Product } from '../interfaces/product';
 import { ProductForm } from '../product-form/product-form';
 import { ProductItem } from '../product-item/product-item';
 import { ProductsService } from '../services/products-service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   imports: [FormsModule, ProductItem, ProductForm],
@@ -23,11 +24,16 @@ export class ProductsPage {
     ),
   );
 
-  protected productsService = inject(ProductsService);
+  #productsService = inject(ProductsService);
 
   constructor() {
+    this.#productsService.getProducts()
+    .pipe(takeUntilDestroyed())
+    .subscribe({
+      next: (products) => this.products.set(products),
+      error: (error) => console.error(error),
+    });
     effect(() => console.log(`Las imágenes se muestran: ${this.showImage()}`));
-    this.products.set(this.productsService.getProducts());
   }
 
   protected toggleImage() {
@@ -39,6 +45,6 @@ export class ProductsPage {
   }
 
   protected deleteProduct(product: Product) {
-    this.products.update(products => products.filter(p => p !== product));
+    this.products.update((products) => products.filter((p) => p !== product));
   }
 }

@@ -1,42 +1,35 @@
-import { Service } from '@angular/core';
-import { Product } from '../interfaces/product';
+import { HttpClient } from '@angular/common/http';
+import { inject, Service } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import {
+  Product,
+  ProductInsert,
+  ProductsResponse,
+  SingleProductResponse,
+} from '../interfaces/product';
 
 @Service()
 export class ProductsService {
-  getProducts(): Product[] {
-    return [
-      {
-        id: 1,
-        description: 'SSD hard drive',
-        available: '2016-10-03',
-        price: 75,
-        imageUrl: '/ssd.jpg',
-        rating: 5,
-      },
-      {
-        id: 2,
-        description: 'LGA1151 Motherboard',
-        available: '2016-09-15',
-        price: 96.95,
-        imageUrl: '/motherboard.jpg',
-        rating: 4,
-      },
-      {
-        id: 3,
-        description: 'HDD Hard drive',
-        available: '2014-03-12',
-        price: 60,
-        imageUrl: '/hdd.jpg',
-        rating: 5,
-      },
-      {
-        id: 4,
-        description: 'DDR5 6000 32GB',
-        available: '2024-09-15',
-        price: 499.95,
-        imageUrl: '/ram.jpg',
-        rating: 4,
-      },
-    ];
+  #productsUrl = 'http://localhost:3000/products';
+  #http = inject(HttpClient);
+
+  getProducts(): Observable<Product[]> {
+    return this.#http.get<ProductsResponse>(this.#productsUrl).pipe(map((r) => r.products));
+  }
+
+  changeRating(idProduct: number, rating: number): Observable<void> {
+    return this.#http.put<void>(`${this.#productsUrl}/${idProduct}/rating`, {
+      rating: rating,
+    });
+  }
+
+  insertProduct(product: ProductInsert): Observable<Product> {
+    return this.#http
+      .post<SingleProductResponse>(this.#productsUrl, product)
+      .pipe(map((resp) => resp.product));
+  }
+
+  deleteProduct(id: number): Observable<void> {
+    return this.#http.delete<void>(`${this.#productsUrl}/${id}`);
   }
 }
